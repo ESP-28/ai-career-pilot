@@ -78,7 +78,7 @@ app:
     bot-username: ${TELEGRAM_BOT_USERNAME:AIJobRadarBot}
 
   scanning:
-    interval-minutes: ${SCAN_INTERVAL_MINUTES:30}
+    interval-minutes: ${SCAN_INTERVAL_MINUTES:5}
     enabled: ${SCAN_ENABLED:true}
 
   resume:
@@ -88,26 +88,15 @@ app:
     allowed-origins: ${CORS_ORIGINS:http://localhost:3000,http://localhost:5173}
 
   scrapers:
-    greenhouse-slugs:
-      - stripe
-      - figma
-      - coinbase
-      - brex
-      - airtable
-      - amplitude
-      - mixpanel
-      - dropbox
-      - gitlab
-      - duolingo
-    lever-slugs:
-      - wealthfront
-      - outreach
-      - metabase
-      - ro
-      - contentsquare
+    # Greenhouse/Lever/Ashby are ATS platforms — no global search API exists.
+    # Leave these empty; the aggregators below cover all companies globally.
+    greenhouse-slugs: []
+    lever-slugs: []
+    ashby-slugs: []
     remoteok-enabled: ${REMOTEOK_ENABLED:true}
     remoteok-tags: ${REMOTEOK_TAGS:java,python,react,node,typescript,golang}
     remotive-enabled: ${REMOTIVE_ENABLED:true}
+    workable-enabled: ${WORKABLE_ENABLED:true}
     naukri-enabled: ${NAUKRI_ENABLED:false}
 
 logging:

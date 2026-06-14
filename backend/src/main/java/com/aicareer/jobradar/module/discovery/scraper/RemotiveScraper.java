@@ -42,10 +42,12 @@ public class RemotiveScraper implements JobScraper {
 
         List<Job> results = new ArrayList<>();
         try {
-            String url = UriComponentsBuilder.fromHttpUrl(API_URL)
-                    .queryParam("search", query)
-                    .queryParam("limit", 100)
-                    .toUriString();
+            UriComponentsBuilder builder = UriComponentsBuilder.fromHttpUrl(API_URL)
+                    .queryParam("limit", 100);
+            if (query != null && !query.isBlank()) {
+                builder.queryParam("search", query);
+            }
+            String url = builder.toUriString();
 
             Map<String, Object> response = restTemplate.getForObject(url, Map.class);
             if (response == null) return List.of();

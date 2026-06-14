@@ -13,7 +13,7 @@ import org.springframework.web.client.RestTemplate;
 
 import java.time.Instant;
 import java.util.ArrayList;
-import java.util.Arrays;
+
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -32,7 +32,8 @@ public class RemoteOKScraper implements JobScraper {
     private final RestTemplate restTemplate;
     private final ScraperProperties props;
 
-    private static final String API_URL = "https://remoteok.com/api?tags=%s";
+    private static final String API_URL_ALL  = "https://remoteok.com/api";
+    private static final String API_URL_TAGS = "https://remoteok.com/api?tags=%s";
 
     @Override
     public String getSource() {
@@ -45,8 +46,10 @@ public class RemoteOKScraper implements JobScraper {
 
         List<Job> results = new ArrayList<>();
         try {
-            String tags = buildTagsFromQuery(query);
-            String url = String.format(API_URL, tags);
+            // Empty query → fetch all remote jobs; otherwise map to tags
+            String url = (query == null || query.isBlank())
+                    ? API_URL_ALL
+                    : String.format(API_URL_TAGS, buildTagsFromQuery(query));
 
             HttpHeaders headers = new HttpHeaders();
             headers.set("User-Agent", "AIJobRadar/1.0 (+https://github.com/ai-career-pilot)");
@@ -68,7 +71,7 @@ public class RemoteOKScraper implements JobScraper {
                 }
             }
 
-            log.info("RemoteOK scraped {} jobs for tags='{}'", results.size(), tags);
+            log.info("RemoteOK scraped {} jobs (query='{}')", results.size(), query);
         } catch (Exception e) {
             log.error("RemoteOK scraper failed: {}", e.getMessage());
         }

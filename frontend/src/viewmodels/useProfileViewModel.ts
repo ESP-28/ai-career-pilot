@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { profileApi, resumeApi } from '@/api/endpoints'
+import { profileApi, resumeApi, jobsApi } from '@/api/endpoints'
 import type { CandidateProfile, CandidateSkill, UpdatePreferencesRequest, Resume, ResumeProfileFields } from '@/types'
 
 export interface SkillConfirmPayload {
@@ -46,6 +46,8 @@ export function useProfileViewModel(): ProfileViewModel {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['profile'] })
       qc.invalidateQueries({ queryKey: ['jobs'] })
+      // Fire-and-forget: re-scrape in background so jobs refresh with new profile
+      jobsApi.scan().catch(() => undefined)
     },
   })
 

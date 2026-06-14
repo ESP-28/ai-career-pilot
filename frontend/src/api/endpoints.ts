@@ -50,6 +50,14 @@ export const jobsApi = {
 
   getById: (id: string) =>
     apiClient.get<ApiResponse<Job>>(`/jobs/${id}`),
+
+  scan: (source?: string, keywords?: string[]) => {
+    const params = new URLSearchParams()
+    if (source) params.set('source', source)
+    if (keywords?.length) params.set('keywords', keywords.join(','))
+    const qs = params.toString()
+    return apiClient.post<ApiResponse<string>>(`/jobs/scan${qs ? `?${qs}` : ''}`)
+  },
 }
 
 // ─── Generator ────────────────────────────────────────────────────────────────
