@@ -1,5 +1,5 @@
 import apiClient from './client'
-import type { ApiResponse, AuthResponse, CandidateProfile, UpdatePreferencesRequest, Job, JobApplication, MatchResult, PageResponse, DashboardStats } from '@/types'
+import type { ApiResponse, AuthResponse, CandidateProfile, UpdatePreferencesRequest, Job, JobApplication, MatchResult, PageResponse, DashboardStats, Resume, ResumeProfileFields } from '@/types'
 
 // ─── Auth ─────────────────────────────────────────────────────────────────────
 export const authApi = {
@@ -34,12 +34,18 @@ export const resumeApi = {
   extractSkills: (resumeId: string) =>
     apiClient.post(`/resumes/${resumeId}/extract-skills`),
 
-  list: () => apiClient.get('/resumes'),
+  list: () => apiClient.get<ApiResponse<Resume[]>>('/resumes'),
+
+  download: (resumeId: string) =>
+    apiClient.get(`/resumes/${resumeId}/download`, { responseType: 'blob' }),
+
+  getProfileFields: (resumeId: string) =>
+    apiClient.get<ApiResponse<ResumeProfileFields>>(`/resumes/${resumeId}/profile-fields`),
 }
 
 // ─── Jobs ─────────────────────────────────────────────────────────────────────
 export const jobsApi = {
-  list: (page = 0, size = 20) =>
+  list: (page = 0, size = 500) =>
     apiClient.get<ApiResponse<PageResponse<Job>>>(`/jobs?page=${page}&size=${size}`),
 
   getById: (id: string) =>

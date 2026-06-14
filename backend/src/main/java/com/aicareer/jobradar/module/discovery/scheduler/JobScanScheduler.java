@@ -9,7 +9,10 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.TimeUnit;
 
 @Slf4j
@@ -23,7 +26,6 @@ public class JobScanScheduler {
     @Value("${app.scanning.enabled}")
     private boolean scanEnabled;
 
-    /** Runs every N minutes as configured via app.scanning.interval-minutes */
     @Scheduled(fixedDelayString = "${app.scanning.interval-minutes}",
                timeUnit = TimeUnit.MINUTES,
                initialDelay = 2)
@@ -39,7 +41,9 @@ public class JobScanScheduler {
         for (CandidateProfile profile : profiles) {
             if (!profile.isProfileComplete()) continue;
 
-            for (String role : profile.getPreferredRoles()) {
+            List<String> expandedRoles = expandRoles(profile);
+
+            for (String role : expandedRoles) {
                 for (String location : profile.getPreferredLocations()) {
                     try {
                         int found = discoveryService.discoverJobs(role, location);
@@ -53,5 +57,31 @@ public class JobScanScheduler {
 
         discoveryService.refreshFreshnessScores();
         log.info("Scheduled job scan complete");
+    }
+
+    /**
+     * Expands role queries based on the user's experience level.
+     * FRESHER / 0_2 also searches for "junior", "entry level", "graduate", "associate"
+     * prefixed variants so those jobs are picked up by scrapers that match on title.
+     */
+    private List<String> expandRoles(CandidateProfile profile) {
+        Set<String> roles = new LinkedHashSet<>(profile.getPreferredRoles());
+
+        String expLevel = profile.getExperienceLevel();
+        if (expLevel == null) return new ArrayList<>(roles);
+
+        boolean isFresher = expLevel.contains("FRESHER") || expLevel.contains("0_2");
+
+        if (isFresher) {
+            List<String> prefixes = List.of("junior", "entry level", "associate", "graduate");
+            List<String> base = new ArrayList<>(roles);
+            for (String role : base) {
+                for (String prefix : prefixes) {
+                    roles.add(prefix + " " + role);
+                }
+            }
+        }
+
+        return new ArrayList<>(roles);
     }
 }

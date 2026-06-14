@@ -2,6 +2,7 @@ package com.aicareer.jobradar.module.profile.model;
 
 import com.aicareer.jobradar.module.auth.model.User;
 import com.aicareer.jobradar.shared.entity.BaseEntity;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.JdbcTypeCode;
@@ -20,6 +21,7 @@ import java.util.Map;
 @AllArgsConstructor
 public class CandidateProfile extends BaseEntity {
 
+    @JsonIgnore
     @OneToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id", nullable = false, unique = true)
     private User user;
@@ -30,13 +32,13 @@ public class CandidateProfile extends BaseEntity {
     private String linkedinUrl;
     private String githubUrl;
 
-    @ElementCollection
+    @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "profile_preferred_roles", joinColumns = @JoinColumn(name = "profile_id"))
     @Column(name = "role")
     @Builder.Default
     private List<String> preferredRoles = new ArrayList<>();
 
-    @ElementCollection
+    @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "profile_preferred_locations", joinColumns = @JoinColumn(name = "profile_id"))
     @Column(name = "location")
     @Builder.Default
@@ -48,7 +50,7 @@ public class CandidateProfile extends BaseEntity {
     private String expectedSalary;
     private String noticePeriod;
 
-    @ElementCollection
+    @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "profile_career_goals", joinColumns = @JoinColumn(name = "profile_id"))
     @Column(name = "goal")
     @Builder.Default
@@ -73,7 +75,7 @@ public class CandidateProfile extends BaseEntity {
     @Builder.Default
     private boolean profileComplete = false;
 
-    @OneToMany(mappedBy = "profile", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OneToMany(mappedBy = "profile", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
     @Builder.Default
     private List<CandidateSkill> skills = new ArrayList<>();
 }

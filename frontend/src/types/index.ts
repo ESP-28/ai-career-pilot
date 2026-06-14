@@ -1,3 +1,24 @@
+// ─── Resume ───────────────────────────────────────────────────────────────────
+export interface Resume {
+  id: string
+  fileName: string
+  fileType?: string
+  filePath?: string
+  processed: boolean
+  active: boolean
+  parsedData?: { skills?: string[]; [key: string]: unknown }
+  createdAt: string
+}
+
+export interface ResumeProfileFields {
+  name?: string
+  email?: string
+  phone?: string
+  linkedinUrl?: string
+  githubUrl?: string
+  skills?: string[]
+}
+
 // ─── Auth ─────────────────────────────────────────────────────────────────────
 export interface AuthResponse {
   token: string

@@ -3,6 +3,7 @@ package com.aicareer.jobradar.module.tracker.model;
 import com.aicareer.jobradar.module.auth.model.User;
 import com.aicareer.jobradar.module.discovery.model.Job;
 import com.aicareer.jobradar.shared.entity.BaseEntity;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -18,6 +19,7 @@ import java.time.Instant;
 @AllArgsConstructor
 public class JobApplication extends BaseEntity {
 
+    @JsonIgnore
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id", nullable = false)
     private User user;

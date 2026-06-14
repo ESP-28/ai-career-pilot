@@ -90,26 +90,25 @@ app:
   scrapers:
     greenhouse-slugs:
       - stripe
-      - notion
-      - vercel
-      - linear
       - figma
-      - discord
+      - coinbase
+      - brex
+      - airtable
+      - amplitude
+      - mixpanel
+      - dropbox
+      - gitlab
       - duolingo
-      - asana
-      - hubspot
-      - canva
     lever-slugs:
-      - netflix
-      - reddit
-      - shopify
-      - atlassian
-      - twilio
-      - zendesk
-      - databricks
-      - confluent
+      - wealthfront
+      - outreach
+      - metabase
+      - ro
+      - contentsquare
     remoteok-enabled: ${REMOTEOK_ENABLED:true}
     remoteok-tags: ${REMOTEOK_TAGS:java,python,react,node,typescript,golang}
+    remotive-enabled: ${REMOTIVE_ENABLED:true}
+    naukri-enabled: ${NAUKRI_ENABLED:false}
 
 logging:
   level:

@@ -7,16 +7,19 @@ export interface JobsViewModel {
   totalElements: number
   isLoading: boolean
   isSaving: boolean
+  isRefetching: boolean
   savedJobIds: Set<string>
   saveJob: (jobId: string) => void
+  refresh: () => void
 }
 
 export function useJobsViewModel(): JobsViewModel {
   const qc = useQueryClient()
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isFetching, refetch } = useQuery({
     queryKey: ['jobs'],
     queryFn: () => jobsApi.list().then((r) => r.data.data),
+    staleTime: 0,
   })
 
   const { data: applications = [] } = useQuery({
@@ -36,7 +39,9 @@ export function useJobsViewModel(): JobsViewModel {
     totalElements: data?.totalElements ?? 0,
     isLoading,
     isSaving: saveMutation.isPending,
+    isRefetching: isFetching && !isLoading,
     savedJobIds,
     saveJob: saveMutation.mutate,
+    refresh: refetch,
   }
 }

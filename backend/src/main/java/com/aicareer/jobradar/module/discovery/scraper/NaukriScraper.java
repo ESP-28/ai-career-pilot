@@ -3,6 +3,7 @@ package com.aicareer.jobradar.module.discovery.scraper;
 import com.aicareer.jobradar.module.discovery.model.Job;
 import com.microsoft.playwright.*;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 import java.time.Instant;
@@ -24,6 +25,7 @@ import java.util.List;
  */
 @Slf4j
 @Component
+@ConditionalOnProperty(name = "app.scrapers.naukri-enabled", havingValue = "true", matchIfMissing = false)
 public class NaukriScraper implements JobScraper {
 
     // ── Selectors (Naukri DOM as of mid-2024) ──────────────────────────────
@@ -33,7 +35,6 @@ public class NaukriScraper implements JobScraper {
     private static final String LOCATION_SEL     = ".locWdth";
     private static final String SKILLS_SEL       = ".tag-li";
     private static final String POSTED_SEL       = ".job-post-day";
-    private static final String EXP_SEL          = ".expwdth";
     // ───────────────────────────────────────────────────────────────────────
 
     private static final int PAGE_LOAD_TIMEOUT_MS = 15_000;

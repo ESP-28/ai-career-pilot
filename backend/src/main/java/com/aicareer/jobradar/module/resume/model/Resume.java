@@ -2,6 +2,7 @@ package com.aicareer.jobradar.module.resume.model;
 
 import com.aicareer.jobradar.module.auth.model.User;
 import com.aicareer.jobradar.shared.entity.BaseEntity;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.JdbcTypeCode;
@@ -18,6 +19,7 @@ import java.util.Map;
 @AllArgsConstructor
 public class Resume extends BaseEntity {
 
+    @JsonIgnore
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
@@ -30,7 +32,6 @@ public class Resume extends BaseEntity {
 
     private String fileType;
 
-    @Lob
     @Column(columnDefinition = "TEXT")
     private String rawText;
 

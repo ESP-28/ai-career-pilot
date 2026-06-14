@@ -1,22 +1,68 @@
 import { useState } from 'react'
-import { User, MapPin, Briefcase, Target, Edit2, Save, X } from 'lucide-react'
+import { User, MapPin, Briefcase, Target, Edit2, Save, X, FileText, CheckCircle, Loader2 } from 'lucide-react'
 import Badge from '@/components/common/Badge'
 import { TagInput } from '@/components/common/TagInput'
 import { useProfileViewModel } from '@/viewmodels/useProfileViewModel'
 import type { UpdatePreferencesRequest } from '@/types'
 
-const WORK_MODES   = ['REMOTE', 'HYBRID', 'ONSITE']
-const EXP_LEVELS   = ['FRESHER', '0_2', '2_5', '5_PLUS']
+// workMode stored as comma-separated string in backend (e.g. "REMOTE,HYBRID")
+const WORK_MODES = ['REMOTE', 'HYBRID', 'ONSITE'] as const
+const WORK_MODE_LABELS: Record<string, string> = {
+  REMOTE: 'Remote', HYBRID: 'Hybrid', ONSITE: 'On-site',
+}
+
+const EXP_LEVELS = ['FRESHER', '0_2', '2_5', '5_PLUS'] as const
 const EXP_LABELS: Record<string, string> = {
-  FRESHER: 'Fresher', '0_2': '0–2 yrs', '2_5': '2–5 yrs', '5_PLUS': '5+ yrs',
+  FRESHER: 'Fresher / Graduate', '0_2': '0–2 yrs', '2_5': '2–5 yrs', '5_PLUS': '5+ yrs',
+}
+
+function splitComma(value?: string): string[] {
+  if (!value) return []
+  return value.split(',').map((s) => s.trim()).filter(Boolean)
+}
+
+function joinComma(values: string[]): string {
+  return values.join(',')
+}
+
+interface FormState extends Omit<UpdatePreferencesRequest, 'workMode' | 'experienceLevel'> {
+  workModes: string[]
+  experienceLevels: string[]
+}
+
+function TogglePill({
+  label, active, onClick,
+}: { label: string; active: boolean; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`px-3 py-1.5 rounded-full text-sm font-medium border transition-colors ${
+        active
+          ? 'bg-brand-600 text-white border-brand-600'
+          : 'bg-white text-gray-600 border-gray-300 hover:border-brand-400 hover:text-brand-600'
+      }`}
+    >
+      {label}
+    </button>
+  )
+}
+
+function toggle(arr: string[], value: string): string[] {
+  return arr.includes(value) ? arr.filter((v) => v !== value) : [...arr, value]
 }
 
 export default function Profile() {
-  const { profile, pendingSkills, confirmedSkills, isLoading, isConfirming,
-          isSaving, confirmSkills, updatePreferences } = useProfileViewModel()
+  const {
+    profile, resumes, pendingSkills, confirmedSkills,
+    isLoading, isConfirming, isSaving, isApplyingResume,
+    confirmSkills, updatePreferences, applyResume,
+  } = useProfileViewModel()
 
   const [editing, setEditing] = useState(false)
-  const [form, setForm] = useState<UpdatePreferencesRequest>({})
+  const [form, setForm] = useState<FormState>({ workModes: [], experienceLevels: [] })
+  const [resumePicker, setResumePicker] = useState(false)
+  const [applyMsg, setApplyMsg] = useState('')
 
   const startEdit = () => {
     setForm({
@@ -26,18 +72,55 @@ export default function Profile() {
       githubUrl:          profile?.githubUrl ?? '',
       preferredRoles:     profile?.preferredRoles ?? [],
       preferredLocations: profile?.preferredLocations ?? [],
-      workMode:           profile?.workMode ?? '',
-      experienceLevel:    profile?.experienceLevel ?? '',
+      workModes:          splitComma(profile?.workMode),
+      experienceLevels:   splitComma(profile?.experienceLevel),
       expectedSalary:     profile?.expectedSalary ?? '',
       noticePeriod:       profile?.noticePeriod ?? '',
       careerGoals:        profile?.careerGoals ?? [],
     })
     setEditing(true)
+    setResumePicker(false)
+    setApplyMsg('')
   }
 
   const handleSave = () => {
-    updatePreferences(form)
+    updatePreferences({
+      ...form,
+      workMode:        joinComma(form.workModes ?? []),
+      experienceLevel: joinComma(form.experienceLevels ?? []),
+    })
     setEditing(false)
+  }
+
+  const handleUseResume = async (resumeId: string) => {
+    setApplyMsg('Reading resume…')
+    setResumePicker(false)
+    const fields = await applyResume(resumeId)
+    setForm((prev) => ({
+      ...prev,
+      ...(fields.name        && { name: fields.name }),
+      ...(fields.email       && {}), // email not editable via this form
+      ...(fields.phone       && { phone: fields.phone }),
+      ...(fields.linkedinUrl && { linkedinUrl: fields.linkedinUrl }),
+      ...(fields.githubUrl   && { githubUrl: fields.githubUrl }),
+    }))
+    setApplyMsg(
+      [
+        fields.name        && 'name',
+        fields.phone       && 'phone',
+        fields.linkedinUrl && 'LinkedIn',
+        fields.githubUrl   && 'GitHub',
+      ]
+        .filter(Boolean)
+        .join(', ')
+        ? `Applied from resume: ${[
+            fields.name        && 'name',
+            fields.phone       && 'phone',
+            fields.linkedinUrl && 'LinkedIn',
+            fields.githubUrl   && 'GitHub',
+          ].filter(Boolean).join(', ')}`
+        : 'No extractable fields found — fill manually.',
+    )
   }
 
   const handleConfirmAll = () => {
@@ -51,6 +134,9 @@ export default function Profile() {
   if (isLoading) {
     return <div className="flex items-center justify-center h-64 text-gray-400">Loading profile…</div>
   }
+
+  const displayWorkModes  = splitComma(profile?.workMode)
+  const displayExpLevels  = splitComma(profile?.experienceLevel)
 
   return (
     <div className="space-y-6">
@@ -76,6 +162,53 @@ export default function Profile() {
             </button>
           </div>
 
+          {/* Use Resume section */}
+          {resumes.length > 0 && (
+            <div className="p-3 bg-blue-50 rounded-lg border border-blue-100">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2 text-sm text-blue-800 font-medium">
+                  <FileText size={15} />
+                  Use a saved resume to auto-fill fields
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setResumePicker((p) => !p)}
+                  className="text-xs text-blue-700 underline hover:text-blue-900"
+                >
+                  {resumePicker ? 'Cancel' : 'Choose resume'}
+                </button>
+              </div>
+
+              {resumePicker && (
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {resumes.map((r) => (
+                    <button
+                      key={r.id}
+                      type="button"
+                      disabled={isApplyingResume}
+                      onClick={() => handleUseResume(r.id)}
+                      className="flex items-center gap-1.5 px-3 py-1.5 bg-white border border-blue-200 rounded-lg text-sm text-blue-800 hover:bg-blue-100 transition-colors disabled:opacity-50"
+                    >
+                      <FileText size={13} />
+                      <span className="max-w-[160px] truncate">{r.fileName}</span>
+                      {r.processed && <CheckCircle size={12} className="text-green-500 shrink-0" />}
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {isApplyingResume && (
+                <div className="mt-2 flex items-center gap-2 text-xs text-blue-700">
+                  <Loader2 size={12} className="animate-spin" /> Extracting fields from resume…
+                </div>
+              )}
+
+              {applyMsg && !isApplyingResume && (
+                <p className="mt-2 text-xs text-blue-700">{applyMsg}</p>
+              )}
+            </div>
+          )}
+
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label className="label">Full Name</label>
@@ -94,20 +227,6 @@ export default function Profile() {
               <input className="input" value={form.githubUrl ?? ''} onChange={(e) => setForm({ ...form, githubUrl: e.target.value })} />
             </div>
             <div>
-              <label className="label">Work Mode</label>
-              <select className="input" value={form.workMode ?? ''} onChange={(e) => setForm({ ...form, workMode: e.target.value })}>
-                <option value="">Select…</option>
-                {WORK_MODES.map((m) => <option key={m} value={m}>{m}</option>)}
-              </select>
-            </div>
-            <div>
-              <label className="label">Experience Level</label>
-              <select className="input" value={form.experienceLevel ?? ''} onChange={(e) => setForm({ ...form, experienceLevel: e.target.value })}>
-                <option value="">Select…</option>
-                {EXP_LEVELS.map((l) => <option key={l} value={l}>{EXP_LABELS[l]}</option>)}
-              </select>
-            </div>
-            <div>
               <label className="label">Expected Salary</label>
               <input className="input" placeholder="e.g. 15–20 LPA" value={form.expectedSalary ?? ''} onChange={(e) => setForm({ ...form, expectedSalary: e.target.value })} />
             </div>
@@ -115,6 +234,41 @@ export default function Profile() {
               <label className="label">Notice Period</label>
               <input className="input" placeholder="e.g. 30 days" value={form.noticePeriod ?? ''} onChange={(e) => setForm({ ...form, noticePeriod: e.target.value })} />
             </div>
+          </div>
+
+          {/* Work Mode multi-toggle */}
+          <div>
+            <label className="label mb-2">Work Mode <span className="text-gray-400 font-normal text-xs">(select all that apply)</span></label>
+            <div className="flex flex-wrap gap-2">
+              {WORK_MODES.map((m) => (
+                <TogglePill
+                  key={m}
+                  label={WORK_MODE_LABELS[m]}
+                  active={(form.workModes ?? []).includes(m)}
+                  onClick={() => setForm({ ...form, workModes: toggle(form.workModes ?? [], m) })}
+                />
+              ))}
+            </div>
+          </div>
+
+          {/* Experience Level multi-toggle */}
+          <div>
+            <label className="label mb-2">Experience Level <span className="text-gray-400 font-normal text-xs">(select all that apply)</span></label>
+            <div className="flex flex-wrap gap-2">
+              {EXP_LEVELS.map((l) => (
+                <TogglePill
+                  key={l}
+                  label={EXP_LABELS[l]}
+                  active={(form.experienceLevels ?? []).includes(l)}
+                  onClick={() => setForm({ ...form, experienceLevels: toggle(form.experienceLevels ?? [], l) })}
+                />
+              ))}
+            </div>
+            {(form.experienceLevels ?? []).includes('FRESHER') && (
+              <p className="text-xs text-gray-400 mt-1.5">
+                Fresher — jobs titled "graduate", "associate", "junior", or "entry level" will also be fetched automatically.
+              </p>
+            )}
           </div>
 
           <div>
@@ -171,9 +325,23 @@ export default function Profile() {
             <div className="flex items-center gap-2 text-brand-600 font-semibold mb-1">
               <Briefcase size={16} /> Job Preferences
             </div>
-            <div className="space-y-1 text-sm text-gray-700">
-              <p><span className="font-medium">Experience:</span> {profile?.experienceLevel ? EXP_LABELS[profile.experienceLevel] ?? profile.experienceLevel : '—'}</p>
-              <p><span className="font-medium">Work Mode:</span> {profile?.workMode ?? '—'}</p>
+            <div className="space-y-2 text-sm text-gray-700">
+              <div>
+                <span className="font-medium">Experience:</span>{' '}
+                {displayExpLevels.length > 0
+                  ? displayExpLevels.map((l) => EXP_LABELS[l] ?? l).join(', ')
+                  : '—'}
+              </div>
+              <div className="flex flex-wrap gap-1.5 items-center">
+                <span className="font-medium mr-1">Work Mode:</span>
+                {displayWorkModes.length > 0
+                  ? displayWorkModes.map((m) => (
+                      <span key={m} className="px-2 py-0.5 bg-gray-100 text-gray-700 rounded text-xs">
+                        {WORK_MODE_LABELS[m] ?? m}
+                      </span>
+                    ))
+                  : <span>—</span>}
+              </div>
               <p><span className="font-medium">Expected Salary:</span> {profile?.expectedSalary ?? '—'}</p>
               <p><span className="font-medium">Notice Period:</span> {profile?.noticePeriod ?? '—'}</p>
             </div>

@@ -16,4 +16,5 @@ public class ScraperProperties {
     private List<String> leverSlugs = new ArrayList<>();
     private boolean remoteokEnabled = true;
     private String remoteokTags = "java,python,react,node,typescript,golang";
+    private boolean remotiveEnabled = true;
 }

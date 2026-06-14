@@ -147,6 +147,12 @@
             <scope>runtime</scope>
         </dependency>
 
+        <!-- ─── Hibernate ↔ Jackson bridge (handles lazy proxies in JSON serialization) ─── -->
+        <dependency>
+            <groupId>com.fasterxml.jackson.datatype</groupId>
+            <artifactId>jackson-datatype-hibernate6</artifactId>
+        </dependency>
+
         <!-- ─── JAXB (removed from JDK 11+, required by jackson-module-jaxb-annotations) ─── -->
         <dependency>
             <groupId>javax.xml.bind</groupId>

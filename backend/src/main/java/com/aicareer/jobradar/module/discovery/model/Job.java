@@ -28,7 +28,6 @@ public class Job extends BaseEntity {
 
     private String location;
 
-    @Lob
     @Column(columnDefinition = "TEXT")
     private String description;
 
@@ -41,7 +40,7 @@ public class Job extends BaseEntity {
 
     private String sourceUrl;
 
-    @ElementCollection
+    @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "job_required_skills", joinColumns = @JoinColumn(name = "job_id"))
     @Column(name = "skill")
     @Builder.Default
