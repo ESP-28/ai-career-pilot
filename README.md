@@ -1,6 +1,6 @@
 # AI Career Pilot
 
-A personal AI recruiter that discovers jobs from multiple boards, scores them against your resume, and generates tailored application materials — all running locally with no external AI API costs.
+A personal AI recruiter that discovers jobs from multiple boards, scores them against your resume, and generates tailored application materials — all running locally in machine with no external AI API costs.
 
 ---
 
